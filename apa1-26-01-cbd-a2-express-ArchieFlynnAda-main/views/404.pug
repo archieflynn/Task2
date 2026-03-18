@@ -1,0 +1,12 @@
+//- #Simple NOT FOUND page referenced when getDetails finds no product.
+
+extends layout
+
+block title
+  | Not Found | StockManager
+
+block content
+  .empty-state
+    h1 404 — Not Found
+    p= message || 'The page you are looking for does not exist.'
+    a.btn.btn-primary(href="/") Return to Inventory

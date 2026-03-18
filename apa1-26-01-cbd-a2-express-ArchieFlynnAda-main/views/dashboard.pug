@@ -1,0 +1,73 @@
+
+//- #Stock summary dashboard.
+//- #Variables from controller:
+//-   #totalProducts     — integer count of distinct products
+//-   #totalUnits        — sum of all quantity fields
+//-   #lowStockItems     — array of products with quantity <= LOW_STOCK_THRESHOLD
+//-   #outOfStockItems   — array of products with quantity === 0
+//-   #categoryBreakdown — object { clothing: 2, book: 3, ... }
+//-   #lowStockThreshold — the threshold value (5), shown in the UI for context
+
+extends layout
+
+block title
+  | Dashboard | StockManager
+
+block content
+  .page-header
+    h1 Stock Dashboard
+
+  //- #--- Summary Stats ---
+
+  ul.stats-grid(role="list")
+    li.stat-card(role="listitem")
+      span.stat-number= totalProducts
+      span.stat-label Distinct Products
+    li.stat-card(role="listitem")
+      span.stat-number= totalUnits
+      span.stat-label Total Units in Stock
+    li.stat-card(role="listitem")
+      span.stat-number= lowStockItems.length
+      span.stat-label Low Stock Alerts
+    li.stat-card(role="listitem")
+      span.stat-number= outOfStockItems.length
+      span.stat-label Out of Stock
+
+  //- #--- Category Breakdown ---
+  section.dashboard-section(aria-labelledby="breakdown-heading")
+    h2#breakdown-heading Breakdown by Category
+    ul.category-list(role="list")
+      each count, type in categoryBreakdown
+        li(role="listitem")
+          span.product-type(class=`type-${type}`)= type
+          span.category-count= count + (count === 1 ? ' product' : ' products')
+
+  //- #--- Low Stock Warnings ---
+  section.dashboard-section(aria-labelledby="lowstock-heading")
+    h2#lowstock-heading
+      | ⚠ Low Stock Items
+      small  (#{lowStockThreshold} units or fewer)
+    if lowStockItems.length === 0
+      p.success-msg ✓ All products are well stocked.
+    else
+      table.stock-table(role="table")
+        thead
+          tr
+            th(scope="col") Product
+            th(scope="col") Type
+            th(scope="col") Quantity
+            th(scope="col") Action
+        tbody
+          each product in lowStockItems
+            tr(class=product.quantity === 0 ? 'row-out' : 'row-low')
+              td
+                a(href=`/details/${product.id}`)= product.name
+              td
+                span.product-type(class=`type-${product.type}`)= product.type
+              td
+                if product.quantity === 0
+                  strong.text-danger Out of Stock
+                else
+                  | #{product.quantity}
+              td
+                a.btn.btn-outline.btn-sm(href=`/product/edit/${product.id}`) Restock

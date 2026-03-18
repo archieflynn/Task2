@@ -1,0 +1,134 @@
+
+//- #Single product detail page.
+//- #Shows all base fields, all subtype-specific fields, and the
+//- #currency conversion tab
+//- #Variables:
+//-   #product          — Product instance with all subtypes joined
+//-   #convertedPrice   — converted price string (if conversion was requested)
+//-   #targetCurrency   — the currency code used for conversion
+//-   #originalCurrency — always 'GBP'
+
+extends layout
+
+block title
+  | #{product.name} | StockManager
+
+block content
+  .detail-container
+
+    .detail-header
+      //- aria-label on the back link makes its destination clear
+      a.btn.btn-outline(href="/" aria-label="Back to all products") ← Back
+      h1= product.name
+      span.product-type(class=`type-${product.type}`)= product.type
+
+    //- #--- Base Product Fields ---
+    section.detail-section(aria-labelledby="base-heading")
+      h2#base-heading Product Details
+      dl.detail-list
+        dt Product ID
+        dd= product.id
+        dt Price (GBP)
+        dd £#{product.price.toFixed(2)}
+        dt Quantity in Stock
+        dd
+          | #{product.quantity} units
+          if product.quantity === 0
+            span.badge-out-stock  Out of Stock
+          else if product.quantity <= 5
+            span.badge-low-stock  ⚠ Low Stock
+        dt Type
+        dd= product.type
+
+    //- #-- Subtype-Specific Fields ---
+
+    if product.Clothing
+      section.detail-section(aria-labelledby="sub-heading-${product.type}")
+        h2#sub-heading Clothing Details
+        dl.detail-list
+          dt Size
+          dd= product.Clothing.size || '—'
+          dt Material
+          dd= product.Clothing.material || '—'
+          dt Color
+          dd= product.Clothing.color || '—'
+          dt Brand
+          dd= product.Clothing.brand || '—'
+          dt Gender
+          dd= product.Clothing.gender || '—'
+
+    if product.Electronic
+      section.detail-section(aria-labelledby="sub-heading-${product.type}")
+        h2#sub-heading Electronics Details
+        dl.detail-list
+          dt Brand
+          dd= product.Electronic.brand || '—'
+          dt Model
+          dd= product.Electronic.model || '—'
+          dt Warranty
+          dd= product.Electronic.warranty || '—'
+          dt Power Consumption
+          dd= product.Electronic.powerConsumption ? `${product.Electronic.powerConsumption}W` : '—'
+          dt Dimensions
+          dd= product.Electronic.dimensions || '—'
+
+    if product.Book
+      section.detail-section(aria-labelledby="sub-heading-${product.type}")
+        h2#sub-heading Book Details
+        dl.detail-list
+          dt Author
+          dd= product.Book.author
+          dt ISBN
+          dd= product.Book.isbn || '—'
+          dt Genre
+          dd= product.Book.genre || '—'
+          dt Publication Date
+          dd= product.Book.publicationDate || '—'
+
+    if product.Grocery
+      
+        h2#sub-heading Grocery Detailssection.detail-section(aria-labelledby="sub-heading-${product.type}")
+        dl.detail-list
+          dt Expiration Date
+          dd= product.Grocery.expirationDate || '—'
+          dt Organic
+          dd= product.Grocery.organic ? 'Yes ✓' : 'No'
+          dt Nutritional Info
+          dd= product.Grocery.nutritionalInfo || '—'
+
+    if product.Toy
+      section.detail-section(aria-labelledby="sub-heading-${product.type}")
+        h2#sub-heading Toy Details
+        dl.detail-list
+          dt Age Group
+          dd= product.Toy.ageGroup || '—'
+          dt Material
+          dd= product.Toy.material || '—'
+          dt Battery Operated
+          dd= product.Toy.batteryOperated ? 'Yes' : 'No'
+
+    //- #--- Currency Conversion ----
+    section.detail-section(aria-labelledby="currency-heading")
+      h2#currency-heading Currency Conversion
+      
+      if convertedPrice
+        p.converted-price
+          strong #{targetCurrency}:&nbsp;
+          | #{convertedPrice}
+          if targetCurrency !== originalCurrency
+            small  (from £#{product.price.toFixed(2)} GBP)
+      form.currency-form(action=`/details/${product.id}/convert` method="GET")
+        label(for="currency-select") Convert price to:
+        select#currency-select(name="currency" aria-label="Select target currency")
+          each curr in ['GBP', 'USD', 'EUR', 'JPY', 'CAD', 'AUD']
+            option(value=curr selected=(targetCurrency === curr))= curr
+        button.btn.btn-primary(type="submit") Convert
+
+    //- #--- Actions ---
+    .detail-actions
+      a.btn.btn-outline(href=`/product/edit/${product.id}`) Edit Product
+      form(action=`/product/delete/${product.id}` method="POST" style="display:inline")
+        button.btn.btn-danger(
+          type="submit"
+          onclick="return confirm('Delete this product? This cannot be undone.')"
+        ) Delete Product

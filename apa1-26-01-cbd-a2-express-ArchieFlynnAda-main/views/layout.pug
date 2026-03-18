@@ -1,0 +1,36 @@
+//- #Base layout html template, implementing DRY princples and enforcing cosistant navigation.
+
+
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    //- #Viewport meta is essential for responsive design on mobile devices
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    //-# `block title` lets each page set its own <title> tag
+    title
+      block title
+        | Supermarket Stock Manager
+    link(rel="stylesheet" href="/styles.css")
+
+  body
+    //- #role="banner" is an ARIA landmark — helps screen readers navigate
+    header(role="banner")
+      .header-inner
+        a.brand(href="/")  StockManager
+        //- #role="navigation" + aria-label distinguishes this nav from any others.
+        //- 
+        nav(role="navigation" aria-label="Main navigation")
+          a(href="/") All Products
+          a(href="/dashboard") Dashboard
+          a(href="/product/new") + Add Product
+
+    //- #role="main" marks the primary content area for screen readers
+    main(role="main")
+      block content
+
+    footer(role="contentinfo")
+      p &copy; 2026 Supermarket Stock Manager
+
+    //- block scripts lets individual pages inject page-specific JS
+    block scripts

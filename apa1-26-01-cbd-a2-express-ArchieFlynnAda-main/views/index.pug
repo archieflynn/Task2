@@ -1,0 +1,87 @@
+//- 
+//- #Product listing page.
+//- #Variables available from controller:
+//-   #products     — array of Product instances (with subtype data joined)
+//-   #searchQuery  — current search string (if any)
+//-   #filterType   — current type filter (if any)
+//-   #sortBy       — current sort field (if any)
+//-   #sortDir      — current sort direction (if any)
+
+extends layout
+
+block title
+  | All Products | StockManager
+
+block content
+  .page-header
+    h1 Stock Inventory
+    a.btn.btn-primary(href="/product/new") + Add Product
+
+  
+  form.search-bar(action="/search" method="GET" aria-label="Search and filter products")
+    .search-row
+      
+      input(
+        type="search"
+        name="query"
+        placeholder="Search by name..."
+        value=searchQuery
+        aria-label="Search products by name"
+      )
+      select(name="type" aria-label="Filter by product type")
+        option(value="all" selected=(!filterType || filterType === 'all')) All Types
+        option(value="clothing"   selected=(filterType === 'clothing'))   Clothing
+        option(value="electronic" selected=(filterType === 'electronic')) Electronics
+        option(value="book"       selected=(filterType === 'book'))       Books
+        option(value="grocery"    selected=(filterType === 'grocery'))    Groceries
+        option(value="toy"        selected=(filterType === 'toy'))        Toys
+      button.btn.btn-primary(type="submit") Search
+
+  //- #--- Sort Controls --
+  .sort-bar
+    span Sort by:
+    each field in ['name', 'price', 'quantity', 'type']
+      
+      - const nextDir = (sortBy === field && sortDir === 'ASC') ? 'DESC' : 'ASC'
+      - const isActive = sortBy === field
+      a(
+        href=`/sort?by=${field}&dir=${nextDir}`
+        class=isActive ? 'sort-link active' : 'sort-link'
+        aria-current=isActive ? 'true' : undefined
+      )= field.charAt(0).toUpperCase() + field.slice(1)
+        if isActive
+          span(aria-hidden="true")= sortDir === 'ASC' ? ' ↑' : ' ↓'
+
+  //- #--- Product Grid ---
+  if products.length === 0
+    .empty-state
+      p No products found.
+      a(href="/") Clear search
+  else
+    ul.product-grid(role="list")
+      each product in products
+        li.product-card(role="listitem")
+          .card-header
+            span.product-type(class=`type-${product.type}`)= product.type
+            if product.quantity <= 5
+              span.badge-low-stock(aria-label="Low stock warning") ⚠ Low Stock
+          h2.card-title
+            a(href=`/details/${product.id}`)= product.name
+          .card-body
+            p
+              strong Price:&nbsp;
+              | £#{product.price.toFixed(2)}
+            p
+              strong In Stock:&nbsp;
+              | #{product.quantity} units
+            p
+              strong ID:&nbsp;
+              | #{product.id}
+          .card-actions
+            a.btn.btn-secondary(href=`/details/${product.id}`) View
+            a.btn.btn-outline(href=`/product/edit/${product.id}`) Edit
+            form(action=`/product/delete/${product.id}` method="POST" style="display:inline")
+              button.btn.btn-danger(
+                type="submit"
+                onclick="return confirm('Delete this product? This cannot be undone.')"
+              ) Delete

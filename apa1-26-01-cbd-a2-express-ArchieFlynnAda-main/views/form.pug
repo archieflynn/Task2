@@ -1,0 +1,199 @@
+//- #Shared create / edit form.
+//- #The controller passes:
+//-   #action       — the POST URL ('/product/create' or '/product/update/:id')
+//-   #buttonLabel  — 'Add Product' or 'Save Changes'
+//-   #product      — null (create) or existing Product instance (edit)
+//-   #selectedType — the product type to pre-select
+
+extends layout
+
+block title
+  if product
+    | Edit Product | StockManager
+  else
+    | New Product | StockManager
+
+block content
+  .form-container
+    if product
+      h1 Edit: #{product.name}
+    else
+      h1 Add New Product
+
+    form(action=action method="POST" novalidate)
+
+      //- #-- Base Product Fields --
+      fieldset
+        legend Base Details
+
+        .form-group
+          label(for="id") Product ID
+          input#id(
+            type="text"
+            name="id"
+            value=product ? product.id : ''
+            required
+            //- Disable the ID field when editing — changing a PK would
+            //- break all FK references in the subtype tables
+            disabled=product ? true : false
+            aria-describedby="id-hint"
+          )
+          small#id-hint.form-hint e.g. CLO001, BK003 — must be unique
+
+        .form-group
+          label(for="name") Product Name
+          input#name(
+            type="text"
+            name="name"
+            value=product ? product.name : ''
+            required
+          )
+
+        .form-group
+          label(for="price") Price (£)
+          input#price(
+            type="number"
+            name="price"
+            step="0.01"
+            min="0"
+            value=product ? product.price : ''
+            required
+          )
+
+        .form-group
+          label(for="quantity") Quantity
+          input#quantity(
+            type="number"
+            name="quantity"
+            min="0"
+            value=product ? product.quantity : ''
+            required
+          )
+
+        .form-group
+          label(for="type") Product Type
+          select#type(
+            name="type"
+            required
+            disabled=product ? true : false
+            aria-describedby="type-hint"
+          )
+            option(value="clothing"   selected=(selectedType === 'clothing'))   Clothing
+            option(value="electronic" selected=(selectedType === 'electronic')) Electronics
+            option(value="book"       selected=(selectedType === 'book'))       Books
+            option(value="grocery"    selected=(selectedType === 'grocery'))    Groceries
+            option(value="toy"        selected=(selectedType === 'toy'))        Toys
+          if product
+            small#type-hint.form-hint Product type cannot be changed after creation.
+
+      //- #--- Subtype Fields ---
+      
+
+      fieldset.subtype-fields#fields-clothing
+        legend Clothing Details
+        .form-group
+          label(for="size") Size
+          input#size(type="text" name="size" value=product && product.Clothing ? product.Clothing.size : '')
+        .form-group
+          label(for="color") Color
+          input#color(type="text" name="color" value=product && product.Clothing ? product.Clothing.color : '')
+        .form-group
+          label(for="material-c") Material
+          input#material-c(type="text" name="material" value=product && product.Clothing ? product.Clothing.material : '')
+        .form-group
+          label(for="brand-c") Brand
+          input#brand-c(type="text" name="brand" value=product && product.Clothing ? product.Clothing.brand : '')
+        .form-group
+          label(for="gender") Gender
+          select#gender(name="gender")
+            option(value="" selected=!(product && product.Clothing && product.Clothing.gender)) -- Select --
+            each g in ['Male', 'Female', 'Unisex', 'Kids']
+              option(value=g selected=(product && product.Clothing && product.Clothing.gender === g))= g
+
+      fieldset.subtype-fields#fields-electronic
+        legend Electronics Details
+        .form-group
+          label(for="brand-e") Brand
+          input#brand-e(type="text" name="brand" value=product && product.Electronic ? product.Electronic.brand : '')
+        .form-group
+          label(for="model") Model
+          input#model(type="text" name="model" value=product && product.Electronic ? product.Electronic.model : '')
+        .form-group
+          label(for="warranty") Warranty
+          input#warranty(type="text" name="warranty" placeholder="e.g. 2 years" value=product && product.Electronic ? product.Electronic.warranty : '')
+        .form-group
+          label(for="powerConsumption") Power Consumption (W)
+          input#powerConsumption(type="number" step="0.1" min="0" name="powerConsumption" value=product && product.Electronic ? product.Electronic.powerConsumption : '')
+        .form-group
+          label(for="dimensions") Dimensions
+          input#dimensions(type="text" name="dimensions" placeholder="e.g. 150x75x8mm" value=product && product.Electronic ? product.Electronic.dimensions : '')
+
+      fieldset.subtype-fields#fields-book
+        legend Book Details
+        .form-group
+          label(for="author") Author
+          input#author(type="text" name="author" value=product && product.Book ? product.Book.author : '')
+        .form-group
+          label(for="isbn") ISBN
+          input#isbn(type="text" name="isbn" placeholder="e.g. 978-0451524935" value=product && product.Book ? product.Book.isbn : '')
+        .form-group
+          label(for="genre") Genre
+          input#genre(type="text" name="genre" value=product && product.Book ? product.Book.genre : '')
+        .form-group
+          label(for="publicationDate") Publication Date
+          input#publicationDate(type="date" name="publicationDate" value=product && product.Book ? product.Book.publicationDate : '')
+
+      fieldset.subtype-fields#fields-grocery
+        legend Grocery Details
+        .form-group
+          label(for="expirationDate") Expiration Date
+          input#expirationDate(type="date" name="expirationDate" value=product && product.Grocery ? product.Grocery.expirationDate : '')
+        .form-group
+          label(for="nutritionalInfo") Nutritional Info
+          textarea#nutritionalInfo(name="nutritionalInfo" rows="3" placeholder="e.g. Calories: 200kcal, Fat: 5g...")= product && product.Grocery ? product.Grocery.nutritionalInfo : ''
+        .form-group
+          label.checkbox-label(for="organic")
+            input#organic(
+              type="checkbox"
+              name="organic"
+              value="true"
+              checked=product && product.Grocery && product.Grocery.organic
+            )
+            | &nbsp;Certified Organic
+
+      fieldset.subtype-fields#fields-toy
+        legend Toy Details
+        .form-group
+          label(for="ageGroup") Age Group
+          input#ageGroup(type="text" name="ageGroup" placeholder="e.g. 3+, 8-12" value=product && product.Toy ? product.Toy.ageGroup : '')
+        .form-group
+          label(for="material-t") Material
+          input#material-t(type="text" name="material" value=product && product.Toy ? product.Toy.material : '')
+        .form-group
+          label.checkbox-label(for="batteryOperated")
+            input#batteryOperated(
+              type="checkbox"
+              name="batteryOperated"
+              value="true"
+              checked=product && product.Toy && product.Toy.batteryOperated
+            )
+            | &nbsp;Battery Operated
+
+      .form-actions
+        button.btn.btn-primary(type="submit")= buttonLabel
+        a.btn.btn-outline(href="/") Cancel
+
+block scripts
+  script.
+    var typeSelect = document.getElementById('type');
+    var allFieldsets = document.querySelectorAll('.subtype-fields');
+
+    function showActiveFieldset() {
+      var selected = typeSelect.value;
+      allFieldsets.forEach(function(fs) {
+        fs.style.display = fs.id === ('fields-' + selected) ? 'block' : 'none';
+      });
+    }
+
+    showActiveFieldset();
+    typeSelect.addEventListener('change', showActiveFieldset);
